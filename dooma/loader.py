@@ -90,6 +90,7 @@ def _build_index_from_yaml(base: Path) -> Index:
             idx.sheets[s.id] = s
 
     # --- Questions -----------------------------------------------------------
+    ids_by_url: dict[str, list[str]] = {}
     questions_dir = base / "questions"
     if questions_dir.is_dir():
         for fp in sorted(questions_dir.glob("*.yaml")):
@@ -108,6 +109,9 @@ def _build_index_from_yaml(base: Path) -> Index:
                 related=d.get("related", []),
             )
             idx.questions[q.id] = q
+            url = (q.url or "").strip()
+            if url:
+                ids_by_url.setdefault(url, []).append(q.id)
 
             # by_difficulty
             if q.difficulty:
@@ -126,6 +130,14 @@ def _build_index_from_yaml(base: Path) -> Index:
             # by_sheet
             for sh in q.sheets:
                 idx.by_sheet.setdefault(sh, []).append(q)
+
+    duplicates = [
+        f"- {url}: {', '.join(sorted(ids))}"
+        for url, ids in sorted(ids_by_url.items())
+        if len(ids) > 1
+    ]
+    if duplicates:
+        raise ValueError("Duplicate question URLs found:\n" + "\n".join(duplicates))
 
     # Also populate by_company from the companies map in each question
     # Sort by_company lists by frequency descending
