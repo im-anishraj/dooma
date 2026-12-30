@@ -123,6 +123,35 @@ def test_custom_data_dir_uses_yaml_fallback(tmp_path):
     assert idx.by_sheet["starter"][0].id == "sample-question"
 
 
+def test_duplicate_urls_report_all_question_ids_in_order(tmp_path):
+    questions = tmp_path / "questions"
+    questions.mkdir()
+    for number, (qid, slug) in enumerate(
+        [("z", "two"), ("c", "one"), ("a", "one"), ("y", "two"), ("b", "one")]
+    ):
+        (questions / f"{number}.yaml").write_text(
+            f"id: {qid}\nurl: https://leetcode.com/problems/{slug}\n", encoding="utf-8"
+        )
+
+    with pytest.raises(ValueError) as error:
+        loader.build_prebuilt_index_payload(data_dir=tmp_path)
+
+    assert str(error.value).splitlines() == [
+        "Duplicate question URLs found:",
+        "- https://leetcode.com/problems/one: a, b, c",
+        "- https://leetcode.com/problems/two: y, z",
+    ]
+
+
+def test_missing_and_blank_urls_are_not_duplicates(tmp_path):
+    questions = tmp_path / "questions"
+    questions.mkdir()
+    for qid, field in enumerate(["", "", "url: null", "url: ''", "url: '  '"]):
+        (questions / f"q{qid}.yaml").write_text(field, encoding="utf-8")
+
+    assert len(load_index(data_dir=tmp_path).questions) == 5
+
+
 def test_unknown_sheet_reference_fails_validation(tmp_path):
     for directory in ("patterns", "companies", "sheets", "questions"):
         (tmp_path / directory).mkdir()
