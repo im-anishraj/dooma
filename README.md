@@ -176,6 +176,9 @@ Looking for an easy place to start?
    python scripts/build_index.py
    ```
 
+   If multiple questions share a non-empty URL, the build lists each duplicate
+   URL and all matching question IDs. Correct the YAML files and rerun the build.
+
 Please read our [CONTRIBUTING.md](CONTRIBUTING.md) guide before opening a pull request.
 
 ---
